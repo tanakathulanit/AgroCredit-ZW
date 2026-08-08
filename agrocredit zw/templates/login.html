@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgroCredit ZW — Secure Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="auth-body">
+<div class="auth-split">
+  <!-- LEFT PANEL -->
+  <div class="auth-panel auth-panel--left">
+    <div class="auth-brand">
+      <div class="auth-brand-icon"><i class="fas fa-seedling"></i></div>
+      <h1 class="auth-brand-name">AgroCredit<span>ZW</span></h1>
+      <p class="auth-brand-tag">Agricultural Credit Risk Management System</p>
+    </div>
+    <div class="auth-features">
+      <div class="auth-feature"><i class="fas fa-balance-scale"></i><div><strong>IFRS 9 Compliant</strong><span>Full ECL & Stage classification</span></div></div>
+      <div class="auth-feature"><i class="fas fa-university"></i><div><strong>Basel III Aligned</strong><span>IRB risk weights & capital requirements</span></div></div>
+      <div class="auth-feature"><i class="fas fa-tractor"></i><div><strong>Agri-Specific</strong><span>Zimbabwe natural region risk modelling</span></div></div>
+      <div class="auth-feature"><i class="fas fa-chart-line"></i><div><strong>Real-Time Scoring</strong><span>Instant PD · LGD · EAD · RAROC</span></div></div>
+      <div class="auth-feature"><i class="fas fa-shield-alt"></i><div><strong>RBZ Compliant</strong><span>Reserve Bank of Zimbabwe directives</span></div></div>
+    </div>
+    <div class="auth-compliance">
+      <span>RBZ</span><span>IFRS 9</span><span>Basel III</span><span>IFC</span><span>World Bank</span>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="auth-panel auth-panel--right">
+    <div class="auth-form-card">
+      <div class="auth-form-header">
+        <h2>Secure Access</h2>
+        <p>Authorised Personnel Only — AgroCredit ZW</p>
+      </div>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}{% for cat, msg in messages %}
+          <div class="flash flash-{{ cat }}" style="margin-bottom:16px">
+            <i class="fas fa-exclamation-triangle"></i><span>{{ msg }}</span>
+          </div>
+        {% endfor %}{% endif %}
+      {% endwith %}
+      <form method="POST" action="{{ url_for('login') }}" class="auth-form">
+        <div class="field-group">
+          <label class="field-label"><i class="fas fa-user"></i> Username</label>
+          <input type="text" name="username" class="field-input" placeholder="Enter your username" required autocomplete="username">
+        </div>
+        <div class="field-group">
+          <label class="field-label"><i class="fas fa-lock"></i> Password</label>
+          <input type="password" name="password" class="field-input" placeholder="Enter your password" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">
+          <i class="fas fa-sign-in-alt"></i> Sign In to AgroCredit ZW
+        </button>
+      </form>
+      <div class="auth-footer-links">
+        <span>New officer?</span>
+        <a href="{{ url_for('register') }}">Request account access</a>
+      </div>
+      <div class="auth-default-creds">
+        <i class="fas fa-info-circle"></i>
+        Default: <strong>admin</strong> / <strong>Admin@2026</strong>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

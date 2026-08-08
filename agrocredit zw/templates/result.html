@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% block title %}Credit Decision — {{ r.application_id }}{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Credit Assessment Report</h1>
+    <p class="page-sub">{{ r.application_id }} &nbsp;|&nbsp; {{ r.timestamp }} &nbsp;|&nbsp; Officer: {{ username }}</p>
+  </div>
+  <div class="decision-hero decision-{{ r.decision }}">
+    <i class="fas fa-{{ 'check-circle' if 'APPROVE' in r.decision else 'users' if 'COMMITTEE' in r.decision else 'times-circle' }}"></i>
+    {{ r.decision.replace('_',' ') }}
+  </div>
+</div>
+
+<!-- ── SCORE GAUGE ROW ──────────────────────────────────────────────── -->
+<div class="score-row">
+  <div class="score-gauge-card">
+    <div class="gauge-wrap">
+      <svg viewBox="0 0 200 110" class="gauge-svg">
+        <defs>
+          <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%"   stop-color="#b71c1c"/>
+            <stop offset="40%"  stop-color="#ff9800"/>
+            <stop offset="70%"  stop-color="#689f38"/>
+            <stop offset="100%" stop-color="#1b5e20"/>
+          </linearGradient>
+        </defs>
+        <path d="M 10 100 A 90 90 0 0 1 190 100" fill="none" stroke="#e0e0e0" stroke-width="18" stroke-linecap="round"/>
+        <path d="M 10 100 A 90 90 0 0 1 190 100" fill="none" stroke="url(#gaugeGrad)"
+              stroke-width="18" stroke-linecap="round"
+              stroke-dasharray="{{ ((r.total_score - 300) / 550 * 283) | round(1) }} 283"/>
+        <text x="100" y="88" text-anchor="middle" font-size="32" font-weight="800" fill="{{ r.grade_color }}">{{ r.total_score }}</text>
+        <text x="100" y="104" text-anchor="middle" font-size="11" fill="#666">Score (300–850)</text>
+        <text x="18"  y="112" font-size="9" fill="#b71c1c">300</text>
+        <text x="168" y="112" font-size="9" fill="#1b5e20">850</text>
+      </svg>
+    </div>
+    <div class="gauge-grade" style="color:{{ r.grade_color }}">
+      {{ r.risk_grade }} &mdash; {{ r.risk_label }}
+    </div>
+    <div class="gauge-ifrs">{{ r.ifrs9_label }}</div>
+  </div>
+
+  <div class="score-metrics-grid">
+    <div class="metric-tile metric-tile--pd">
+      <span class="mt-label">Probability of Default</span>
+      <span class="mt-value">{{ "{:.2f}".format(r.pd * 100) }}%</span>
+      <span class="mt-sub">1-year PD</span>
+    </div>
+    <div class="metric-tile metric-tile--lgd">
+      <span class="mt-label">Loss Given Default</span>
+      <span class="mt-value">{{ "{:.1f}".format(r.lgd * 100) }}%</span>
+      <span class="mt-sub">LGD estimate</span>
+    </div>
+    <div class="metric-tile metric-tile--ead">
+      <span class="mt-label">Exposure at Default</span>
+      <span class="mt-value">USD {{ "{:,.0f}".format(r.ead) }}</span>
+      <span class="mt-sub">EAD (incl. CCF)</span>
+    </div>
+    <div class="metric-tile metric-tile--ecl">
+      <span class="mt-label">Expected Credit Loss 12m</span>
+      <span class="mt-value">USD {{ "{:,.0f}".format(r.ecl_12m) }}</span>
+      <span class="mt-sub">IFRS 9 Provision</span>
+    </div>
+    <div class="metric-tile metric-tile--eclt">
+      <span class="mt-label">Lifetime ECL</span>
+      <span class="mt-value">USD {{ "{:,.0f}".format(r.ecl_lifetime) }}</span>
+      <span class="mt-sub">3-year horizon</span>
+    </div>
+    <div class="metric-tile metric-tile--raroc">
+      <span class="mt-label">RAROC</span>
+      <span class="mt-value">{{ "{:.1f}".format(r.raroc) }}%</span>
+      <span class="mt-sub">Risk-adj. return</span>
+    </div>
+    <div class="metric-tile metric-tile--cap">
+      <span class="mt-label">Capital Requirement</span>
+      <span class="mt-value">USD {{ "{:,.0f}".format(r.capital_requirement) }}</span>
+      <span class="mt-sub">Basel III Tier 1</span>
+    </div>
+    <div class="metric-tile metric-tile--rw">
+      <span class="mt-label">Risk Weight</span>
+      <span class="mt-value">{{ "{:.0f}".format(r.risk_weight * 100) }}%</span>
+      <span class="mt-sub">IRB risk weight</span>
+    </div>
+  </div>
+</div>
+
+<!-- ── PILLAR BREAKDOWN ─────────────────────────────────────────────── -->
+<div class="card" style="margin-top:24px">
+  <div class="card-header">
+    <h3><i class="fas fa-layer-group"></i> 5C + Agri Score Breakdown</h3>
+    <span class="card-sub">Weighted contribution to final credit score</span>
+  </div>
+  <div class="card-body">
+    <div class="pillar-grid">
+      {% for c in r.score_components %}
+      <div class="pillar-card">
+        <div class="pillar-top">
+          <span class="pillar-name">{{ c.name }}</span>
+          <span class="pillar-pct" style="color:{{ '#2e7d32' if c.percentage>=70 else '#f57f17' if c.percentage>=45 else '#b71c1c' }}">
+            {{ c.percentage }}%
+          </span>
+        </div>
+        <div class="pillar-bar-track">
+          <div class="pillar-bar-fill" style="width:{{ c.percentage }}%; background:{{ '#2e7d32' if c.percentage>=70 else '#f57f17' if c.percentage>=45 else '#b71c1c' }}"></div>
+        </div>
+        <div class="pillar-score-row">
+          <span>{{ c.raw_score | round(1) }} / {{ c.max_score }}</span>
+          <span class="pillar-weight">Weight: {{ (c.weight*100)|int }}%</span>
+        </div>
+        <div class="pillar-breakdown">
+          {% for factor, pts in c.breakdown.items() %}
+          <div class="pb-row">
+            <span class="pb-name">{{ factor }}</span>
+            <span class="pb-pts">{{ pts | round(1) }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- ── LOAN TERMS ───────────────────────────────────────────────────── -->
+<div class="dash-grid-2" style="margin-top:24px">
+  <div class="card">
+    <div class="card-header"><h3><i class="fas fa-file-contract"></i> Recommended Loan Terms</h3></div>
+    <div class="card-body">
+      <table class="terms-table">
+        <tr><td>Loan Requested</td><td><strong>USD {{ "{:,.2f}".format(r.loan_requested) }}</strong></td></tr>
+        <tr><td>Maximum Approvable</td>
+            <td><strong class="{{ 'text-success' if r.max_loan_amount >= r.loan_requested else 'text-danger' }}">
+              USD {{ "{:,.2f}".format(r.max_loan_amount) }}</strong></td></tr>
+        <tr><td>LTV Ratio</td>
+            <td><strong class="{{ 'text-success' if r.loan_to_value<=65 else 'text-warning' if r.loan_to_value<=80 else 'text-danger' }}">
+              {{ r.loan_to_value }}%</strong></td></tr>
+        <tr><td>Recommended Interest Rate</td>
+            <td><strong>{{ r.recommended_rate }}% p.a.</strong>
+                <span class="terms-sub">(Base {{ r.base_rate }}% + Risk Premium {{ r.risk_premium_bps }}bps)</span></td></tr>
+        <tr><td>Recommended Tenor</td><td><strong>{{ r.recommended_tenor_months }} months</strong></td></tr>
+        <tr><td>IFRS 9 Stage</td>
+            <td><span class="stage-badge stage-badge--{{ r.ifrs9_stage }}">Stage {{ r.ifrs9_stage }}</span>
+                <span class="terms-sub">{{ r.ifrs9_label }}</span></td></tr>
+        <tr><td>Basel III Risk Weight</td><td><strong>{{ "{:.0f}".format(r.risk_weight*100) }}%</strong></td></tr>
+        <tr><td>Capital Requirement</td><td><strong>USD {{ "{:,.0f}".format(r.capital_requirement) }}</strong></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3><i class="fas fa-star"></i> Strengths Identified</h3></div>
+    <div class="card-body">
+      {% if r.strengths %}
+        {% for s in r.strengths %}
+        <div class="strength-item"><i class="fas fa-check-circle"></i>{{ s }}</div>
+        {% endfor %}
+      {% else %}
+        <p class="empty-msg">No significant strengths identified.</p>
+      {% endif %}
+      {% if r.red_flags %}
+      <div style="margin-top:20px">
+        <h4 style="color:#b71c1c; margin-bottom:12px"><i class="fas fa-flag"></i> Policy Override Flags</h4>
+        {% for f in r.red_flags %}
+        <div class="flag-item"><i class="fas fa-exclamation-triangle"></i>{{ f }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- ── CONDITIONS & COVENANTS ───────────────────────────────────────── -->
+<div class="dash-grid-2" style="margin-top:24px">
+  <div class="card">
+    <div class="card-header"><h3><i class="fas fa-clipboard-list"></i> Conditions Precedent</h3></div>
+    <div class="card-body">
+      {% for c in r.conditions %}
+      <div class="condition-item"><i class="fas fa-circle"></i>{{ c }}</div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h3><i class="fas fa-gavel"></i> Financial Covenants</h3></div>
+    <div class="card-body">
+      {% for c in r.covenants %}
+      <div class="condition-item"><i class="fas fa-circle"></i>{{ c }}</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- ── STRESS TEST ──────────────────────────────────────────────────── -->
+<div class="card" style="margin-top:24px">
+  <div class="card-header">
+    <h3><i class="fas fa-bolt"></i> Stress Test Scenarios — RBZ / Basel III Supervisory Shocks</h3>
+  </div>
+  <div class="card-body">
+    <div class="stress-grid">
+      {% for name, s in r.stress_scenarios.items() %}
+      <div class="stress-card">
+        <h4 class="stress-title">{{ name }}</h4>
+        <p class="stress-desc">{{ s.description }}</p>
+        <div class="stress-metrics">
+          <div class="sm"><span>Stressed PD</span><strong>{{ "{:.1f}".format(s.stressed_pd*100) }}%</strong></div>
+          <div class="sm"><span>Stressed ECL</span><strong>USD {{ "{:,.0f}".format(s.stressed_ecl) }}</strong></div>
+          <div class="sm stress-increase"><span>ECL Increase</span><strong>+{{ s.ecl_increase_pct }}%</strong></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- ── ACTION BUTTONS ───────────────────────────────────────────────── -->
+<div class="result-actions">
+  <a href="{{ url_for('assessment') }}" class="btn btn-outline"><i class="fas fa-plus"></i> New Assessment</a>
+  <a href="{{ url_for('dashboard') }}" class="btn btn-outline"><i class="fas fa-th-large"></i> Dashboard</a>
+  <a href="{{ url_for('portfolio') }}" class="btn btn-outline"><i class="fas fa-chart-pie"></i> Portfolio</a>
+  <button onclick="window.print()" class="btn btn-primary"><i class="fas fa-print"></i> Print / Save PDF</button>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Animate pillar bars on load
+document.querySelectorAll('.pillar-bar-fill').forEach(b => {
+  const w = b.style.width; b.style.width = '0';
+  setTimeout(() => { b.style.transition = 'width 1s ease'; b.style.width = w; }, 200);
+});
+</script>
+{% endblock %}

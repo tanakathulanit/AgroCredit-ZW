@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgroCredit ZW — Register</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="auth-body">
+<div class="auth-split">
+  <div class="auth-panel auth-panel--left">
+    <div class="auth-brand">
+      <div class="auth-brand-icon"><i class="fas fa-seedling"></i></div>
+      <h1 class="auth-brand-name">AgroCredit<span>ZW</span></h1>
+      <p class="auth-brand-tag">Agricultural Credit Risk Management System</p>
+    </div>
+    <div class="auth-features">
+      <div class="auth-feature"><i class="fas fa-user-shield"></i><div><strong>Secure Registration</strong><span>Bank-grade password hashing</span></div></div>
+      <div class="auth-feature"><i class="fas fa-building"></i><div><strong>Branch Access</strong><span>Role-based permissions per branch</span></div></div>
+      <div class="auth-feature"><i class="fas fa-file-signature"></i><div><strong>Audit Trail</strong><span>All actions logged with officer identity</span></div></div>
+    </div>
+  </div>
+  <div class="auth-panel auth-panel--right">
+    <div class="auth-form-card">
+      <div class="auth-form-header">
+        <h2>Create Officer Account</h2>
+        <p>Complete all fields to register</p>
+      </div>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}{% for cat, msg in messages %}
+          <div class="flash flash-{{ cat }}" style="margin-bottom:16px">
+            <i class="fas fa-exclamation-triangle"></i><span>{{ msg }}</span>
+          </div>
+        {% endfor %}{% endif %}
+      {% endwith %}
+      <form method="POST" action="{{ url_for('register') }}" class="auth-form">
+        <div class="field-group">
+          <label class="field-label"><i class="fas fa-id-badge"></i> Full Name</label>
+          <input type="text" name="full_name" class="field-input" placeholder="e.g. Tanaka Moyo" required>
+        </div>
+        <div class="field-group">
+          <label class="field-label"><i class="fas fa-user"></i> Username</label>
+          <input type="text" name="username" class="field-input" placeholder="Choose a username" required>
+        </div>
+        <div class="field-group">
+          <label class="field-label"><i class="fas fa-envelope"></i> Email</label>
+          <input type="email" name="email" class="field-input" placeholder="officer@bank.co.zw" required>
+        </div>
+        <div class="field-group">
+          <label class="field-label"><i class="fas fa-building"></i> Branch</label>
+          <select name="branch" class="field-input">
+            <option>Head Office — Harare</option>
+            <option>Bulawayo Branch</option>
+            <option>Mutare Branch</option>
+            <option>Gweru Branch</option>
+            <option>Masvingo Branch</option>
+            <option>Chinhoyi Branch</option>
+            <option>Bindura Branch</option>
+            <option>Chiredzi Branch</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label"><i class="fas fa-lock"></i> Password (min. 8 characters)</label>
+          <input type="password" name="password" class="field-input" placeholder="Create a strong password" required>
+        </div>
+        <div class="field-group">
+          <label class="field-label"><i class="fas fa-lock"></i> Confirm Password</label>
+          <input type="password" name="confirm_password" class="field-input" placeholder="Confirm password" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">
+          <i class="fas fa-user-plus"></i> Register Account
+        </button>
+      </form>
+      <div class="auth-footer-links">
+        <span>Already registered?</span>
+        <a href="{{ url_for('login') }}">Sign in here</a>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

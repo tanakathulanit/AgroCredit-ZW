@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+{% block title %}New Credit Assessment — AgroCredit ZW{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Agricultural Credit Assessment</h1>
+    <p class="page-sub">Complete all sections for a comprehensive risk score | All amounts in USD unless specified</p>
+  </div>
+  <div class="live-score-badge" id="liveBadge">
+    <span class="ls-label">Live Score</span>
+    <span class="ls-value" id="lsValue">—</span>
+    <span class="ls-grade" id="lsGrade">—</span>
+  </div>
+</div>
+
+<form method="POST" action="{{ url_for('assessment') }}" id="assessForm">
+<div class="assess-grid">
+
+  <!-- ══ SECTION 1: FARMER IDENTITY ══ -->
+  <div class="assess-section" id="sec1">
+    <div class="section-hdr"><i class="fas fa-id-card"></i><h3>1. Farmer Identity & Background</h3></div>
+    <div class="form-grid-3">
+      <div class="fg"><label>Full Name <span class="req">*</span></label><input type="text" name="farmer_name" required placeholder="Full legal name"></div>
+      <div class="fg"><label>National ID Number</label><input type="text" name="farmer_id_number" placeholder="e.g. 63-12345A67"></div>
+      <div class="fg"><label>Phone</label><input type="text" name="farmer_phone" placeholder="+263 77..."></div>
+      <div class="fg"><label>Email</label><input type="email" name="farmer_email" placeholder="farmer@email.com"></div>
+      <div class="fg"><label>Age</label><input type="number" name="farmer_age" min="18" max="90" placeholder="e.g. 45"></div>
+      <div class="fg"><label>Farming Experience (years) <span class="req">*</span></label><input type="number" name="farming_experience" step="0.5" min="0" placeholder="e.g. 12"></div>
+      <div class="fg"><label>Province</label>
+        <select name="province">
+          <option value="">— Select —</option>
+          {% for p in ['Harare','Bulawayo','Mashonaland Central','Mashonaland East','Mashonaland West','Manicaland','Midlands','Masvingo','Matabeleland North','Matabeleland South'] %}
+          <option>{{ p }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="fg"><label>District</label><input type="text" name="district" placeholder="e.g. Goromonzi"></div>
+      <div class="fg"><label>Natural Agro-Ecological Region <span class="req">*</span></label>
+        <select name="natural_region" class="live-trigger">
+          {% for code, info in natural_regions.items() %}
+          <option value="{{ code }}">{{ info.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SECTION 2: CHARACTER ══ -->
+  <div class="assess-section" id="sec2">
+    <div class="section-hdr"><i class="fas fa-user-check"></i><h3>2. Character — Credit History</h3></div>
+    <div class="form-grid-3">
+      <div class="fg"><label>Credit History Length (years)</label><input type="number" name="credit_hist_years" min="0" placeholder="e.g. 5" class="live-trigger"></div>
+      <div class="fg"><label>Previous Default on Record?</label>
+        <select name="previous_default" class="live-trigger">
+          <option value="N">No</option><option value="Y">Yes</option>
+        </select>
+      </div>
+      <div class="fg"><label>Years Since Last Default</label><input type="number" name="years_since_default" min="0" value="0" placeholder="0 if none" class="live-trigger"></div>
+      <div class="fg"><label>Banking Relationship (years)</label><input type="number" name="banking_relationship_years" min="0" placeholder="e.g. 3" class="live-trigger"></div>
+      <div class="fg"><label>Existing Loans — Clean Record?</label>
+        <select name="existing_loans_clean" class="live-trigger">
+          <option value="Y">Yes — all current</option><option value="N">No</option>
+        </select>
+      </div>
+      <div class="fg"><label>Days Past Due (current facility)</label><input type="number" name="days_past_due" min="0" value="0" class="live-trigger"></div>
+      <div class="fg"><label>Has Guarantor?</label>
+        <select name="has_guarantor" class="live-trigger">
+          <option value="N">No</option><option value="Y">Yes</option>
+        </select>
+      </div>
+      <div class="fg"><label>Guarantor Quality</label>
+        <select name="guarantor_quality">
+          <option value="HIGH">High (state/corporate)</option><option value="MEDIUM">Medium</option><option value="LOW">Low</option>
+        </select>
+      </div>
+      <div class="fg"><label>Keeps Farm Records?</label>
+        <select name="keeps_farm_records" class="live-trigger">
+          <option value="N">No</option><option value="Y">Yes — documented</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SECTION 3: CAPACITY ══ -->
+  <div class="assess-section" id="sec3">
+    <div class="section-hdr"><i class="fas fa-coins"></i><h3>3. Capacity — Cash Flow & Income</h3></div>
+    <div class="form-grid-3">
+      <div class="fg"><label>Annual Farm Revenue (USD) <span class="req">*</span></label><input type="number" name="annual_farm_revenue" min="0" step="100" placeholder="e.g. 85000" class="live-trigger" required></div>
+      <div class="fg"><label>Off-Farm Annual Income (USD)</label><input type="number" name="off_farm_income" min="0" step="100" placeholder="e.g. 12000" class="live-trigger"></div>
+      <div class="fg"><label>Other Annual Debt Service (USD)</label><input type="number" name="other_annual_debt_service" min="0" step="100" placeholder="e.g. 5000" class="live-trigger"></div>
+      <div class="fg"><label>Number of Enterprises (crops/livestock)</label><input type="number" name="num_enterprises" min="1" max="10" value="1" class="live-trigger"></div>
+      <div class="fg"><label>Income Stability</label>
+        <select name="income_stability" class="live-trigger">
+          <option value="VARIABLE">Variable (single crop)</option>
+          <option value="SEMI_STABLE">Semi-stable (mixed)</option>
+          <option value="DIVERSIFIED">Diversified (multiple stable)</option>
+        </select>
+      </div>
+      <div class="fg"><label>Cash Buffer (months of income)</label><input type="number" name="cash_buffer_months" min="0" max="24" value="0" class="live-trigger"></div>
+      <div class="fg"><label>Primary Commodity <span class="req">*</span></label>
+        <select name="primary_commodity" class="live-trigger">
+          {% for c in commodities %}<option value="{{ c }}">{{ c.replace('_',' ').title() }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="fg"><label>Revenue Currency</label>
+        <select name="revenue_currency">
+          <option value="USD">USD</option><option value="ZWL">ZWL</option><option value="MIXED">Mixed</option>
+        </select>
+      </div>
+      <div class="fg"><label>Commodity Price Outlook</label>
+        <select name="price_outlook" class="live-trigger">
+          <option value="STABLE">Stable</option><option value="RISING">Rising</option><option value="DECLINING">Declining</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SECTION 4: CAPITAL ══ -->
+  <div class="assess-section" id="sec4">
+    <div class="section-hdr"><i class="fas fa-landmark"></i><h3>4. Capital — Financial Position</h3></div>
+    <div class="form-grid-3">
+      <div class="fg"><label>Total Assets (USD)</label><input type="number" name="total_assets" min="0" step="1000" placeholder="e.g. 350000" class="live-trigger"></div>
+      <div class="fg"><label>Total Liabilities (USD)</label><input type="number" name="total_liabilities" min="0" step="1000" placeholder="e.g. 80000" class="live-trigger"></div>
+      <div class="fg"><label>Net Worth / Equity (USD)</label><input type="number" name="net_worth" min="0" step="1000" placeholder="Assets − Liabilities" class="live-trigger" id="netWorthField"></div>
+      <div class="fg"><label>Savings / Current Account Balance (USD)</label><input type="number" name="savings_balance" min="0" step="100" placeholder="e.g. 15000" class="live-trigger"></div>
+      <div class="fg"><label>Productive Asset % of Total</label><input type="number" name="productive_asset_pct" min="0" max="100" value="60" placeholder="% e.g. 65" class="live-trigger"></div>
+      <div class="fg"><label>Classified NPA?</label>
+        <select name="classified_npa" class="live-trigger">
+          <option value="N">No</option><option value="Y">Yes — Non-Performing</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SECTION 5: AGRICULTURAL FACTORS ══ -->
+  <div class="assess-section" id="sec5">
+    <div class="section-hdr"><i class="fas fa-tractor"></i><h3>5. Agricultural Factors — Farm Profile</h3></div>
+    <div class="form-grid-3">
+      <div class="fg"><label>Farm Size (hectares)</label><input type="number" name="farm_size_ha" min="0" step="0.5" placeholder="e.g. 45"></div>
+      <div class="fg"><label>Irrigated Area (% of farm)</label><input type="number" name="irrigated_area_pct" min="0" max="100" value="0" placeholder="e.g. 30" class="live-trigger"></div>
+      <div class="fg"><label>Yield vs Regional Average (%)</label>
+        <select name="yield_vs_regional_avg" class="live-trigger">
+          <option value="1.3">Above 130% — Outstanding</option>
+          <option value="1.15">110-130% — Good</option>
+          <option value="1.0" selected>90-110% — Average</option>
+          <option value="0.8">70-90% — Below Average</option>
+          <option value="0.6">Below 70% — Poor</option>
+        </select>
+      </div>
+      <div class="fg"><label>Crop Insurance?</label>
+        <select name="crop_insured" class="live-trigger">
+          <option value="N">No</option><option value="Y">Yes</option>
+        </select>
+      </div>
+      <div class="fg"><label>Insured Value (% of loan)</label><input type="number" name="insured_value_pct" min="0" max="100" value="0" placeholder="e.g. 80" class="live-trigger"></div>
+      <div class="fg"><label>Contract Farming Arrangement?</label>
+        <select name="contract_farming" class="live-trigger">
+          <option value="N">No</option><option value="Y">Yes — off-take secured</option>
+        </select>
+      </div>
+      <div class="fg"><label>Cooperative Member?</label>
+        <select name="cooperative_member" class="live-trigger">
+          <option value="N">No</option><option value="Y">Yes</option>
+        </select>
+      </div>
+      <div class="fg"><label>Extension Service Access?</label>
+        <select name="extension_service_access" class="live-trigger">
+          <option value="N">No</option><option value="Y">Yes</option>
+        </select>
+      </div>
+      <div class="fg"><label>Precision/Smart Ag Adoption?</label>
+        <select name="precision_ag_adoption" class="live-trigger">
+          <option value="N">No</option><option value="Y">Yes (GPS, sensors, apps)</option>
+        </select>
+      </div>
+      <div class="fg"><label>Govt Support Programme?</label>
+        <select name="govt_support_program" class="live-trigger">
+          <option value="N">No</option><option value="Y">Yes (e.g. Pfumvudza)</option>
+        </select>
+      </div>
+      <div class="fg"><label>Subsidy-Eligible Crop?</label>
+        <select name="subsidy_eligible_crop" class="live-trigger">
+          <option value="N">No</option><option value="Y">Yes (maize, wheat etc.)</option>
+        </select>
+      </div>
+      <div class="fg"><label>Input Supply Reliability</label>
+        <select name="input_supply_reliability" class="live-trigger">
+          <option value="RELIABLE">Reliable (contract/import)</option>
+          <option value="MODERATE">Moderate</option>
+          <option value="UNRELIABLE">Unreliable</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SECTION 6: LOAN & COLLATERAL ══ -->
+  <div class="assess-section" id="sec6">
+    <div class="section-hdr"><i class="fas fa-file-invoice-dollar"></i><h3>6. Loan Request & Collateral</h3></div>
+    <div class="form-grid-3">
+      <div class="fg"><label>Loan Amount (USD) <span class="req">*</span></label><input type="number" name="loan_amount" min="1" step="500" placeholder="e.g. 120000" class="live-trigger" required></div>
+      <div class="fg"><label>Loan Purpose <span class="req">*</span></label>
+        <select name="loan_purpose" class="live-trigger">
+          <option value="SEASONAL_CROP">Seasonal Crop Production</option>
+          <option value="LIVESTOCK">Livestock Development</option>
+          <option value="EQUIPMENT">Farm Equipment Purchase</option>
+          <option value="IRRIGATION">Irrigation Infrastructure</option>
+          <option value="LAND_DEVELOPMENT">Land Development</option>
+          <option value="WORKING_CAPITAL">Working Capital</option>
+          <option value="STORAGE">Storage / Silo Construction</option>
+          <option value="PROCESSING">Agro-Processing</option>
+          <option value="POULTRY">Poultry</option>
+          <option value="DAIRY">Dairy</option>
+          <option value="OTHER">Other Agricultural</option>
+        </select>
+      </div>
+      <div class="fg"><label>Loan Tenor (months)</label><input type="number" name="loan_tenor_months" min="1" max="240" value="12" class="live-trigger"></div>
+      <div class="fg"><label>Currency</label>
+        <select name="currency" class="live-trigger">
+          <option value="USD">USD</option><option value="ZWL">ZWL</option>
+        </select>
+      </div>
+      <div class="fg"><label>Proposed Interest Rate (%)</label><input type="number" name="loan_interest_rate" step="0.1" min="0" placeholder="e.g. 14.5" class="live-trigger"></div>
+      <div class="fg"><label>Undrawn Facility / Overdraft (USD)</label><input type="number" name="undrawn_facility" min="0" step="100" value="0" class="live-trigger"></div>
+      <div class="fg"><label>Collateral Type <span class="req">*</span></label>
+        <select name="collateral_type" class="live-trigger">
+          <option value="TITLE_DEED">Title Deed / Freehold</option>
+          <option value="OFFER_LETTER">Offer Letter / Leasehold</option>
+          <option value="CHATTEL_EQUIPMENT">Chattel — Equipment</option>
+          <option value="LIVESTOCK">Livestock</option>
+          <option value="STANDING_CROP">Standing Crop</option>
+          <option value="PERSONAL_GUARANTEE">Personal Guarantee</option>
+          <option value="UNSECURED">Unsecured</option>
+        </select>
+      </div>
+      <div class="fg"><label>Collateral Market Value (USD)</label><input type="number" name="collateral_value" min="0" step="1000" placeholder="e.g. 250000" class="live-trigger"></div>
+      <div class="fg"><label>Collateral Docs Perfected?</label>
+        <select name="collateral_docs_perfected">
+          <option value="N">No / Pending</option><option value="Y">Yes — registered</option>
+        </select>
+      </div>
+      <div class="fg"><label>CAGRO Registered?</label>
+        <select name="cagro_registered">
+          <option value="N">No</option><option value="Y">Yes</option>
+        </select>
+      </div>
+      <div class="fg"><label>FX Currency Match?</label>
+        <select name="fx_currency_match">
+          <option value="Y">Yes — revenue in same currency</option>
+          <option value="N">No — currency mismatch</option>
+        </select>
+      </div>
+      <div class="fg"><label>Distance to Market (km)</label><input type="number" name="km_to_market" min="0" step="1" value="50" class="live-trigger"></div>
+    </div>
+  </div>
+</div><!-- /.assess-grid -->
+
+<!-- ACTION BAR -->
+<div class="form-action-bar">
+  <button type="reset" class="btn btn-outline" onclick="resetLive()"><i class="fas fa-undo"></i> Reset</button>
+  <button type="submit" class="btn btn-primary btn-large" id="submitBtn">
+    <i class="fas fa-calculator"></i> Run Full Credit Assessment
+  </button>
+</div>
+
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+const SCORE_API = "{{ url_for('api_score_summary') }}";
+
+function collectData() {
+  const d = {};
+  document.querySelectorAll('.live-trigger, select, input[name]').forEach(el => {
+    if (el.name) d[el.name] = el.value;
+  });
+  return d;
+}
+
+async function updateLiveScore() {
+  try {
+    const res = await fetch(SCORE_API, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(collectData())
+    });
+    if (!res.ok) return;
+    const j = await res.json();
+    if (j.error) return;
+    document.getElementById('lsValue').textContent = j.score;
+    document.getElementById('lsGrade').textContent = j.grade + ' — ' + j.label;
+    document.getElementById('liveBadge').style.borderColor = j.color;
+    document.getElementById('lsValue').style.color = j.color;
+  } catch(e) {}
+}
+
+document.querySelectorAll('.live-trigger').forEach(el => {
+  el.addEventListener('change', updateLiveScore);
+  el.addEventListener('input', () => clearTimeout(window._lt) || (window._lt = setTimeout(updateLiveScore, 600)));
+});
+
+// Auto-compute net worth
+['total_assets','total_liabilities'].forEach(id=>{
+  document.querySelector(`[name="${id}"]`).addEventListener('input',()=>{
+    const a = parseFloat(document.querySelector('[name="total_assets"]').value)||0;
+    const l = parseFloat(document.querySelector('[name="total_liabilities"]').value)||0;
+    document.getElementById('netWorthField').value = Math.max(0, a-l);
+    updateLiveScore();
+  });
+});
+
+function resetLive() {
+  setTimeout(()=>{ document.getElementById('lsValue').textContent='—'; document.getElementById('lsGrade').textContent='—'; }, 100);
+}
+
+document.getElementById('assessForm').addEventListener('submit', function() {
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analysing credit profile...';
+});
+
+// Initial live score on page load
+updateLiveScore();
+</script>
+{% endblock %}
